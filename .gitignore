@@ -1,0 +1,40 @@
+# Dependencies & builds
+node_modules/
+dist/
+.wrangler/
+
+# Secrets, environment & local databases (never commit!)
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+accounts.json
+accounts.json.*
+admin-key.txt
+admin-login.json
+*.pem
+*.key
+
+# Firebase & logs
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+*.log
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+
+# Android app build output
+app-dist/
+android/app/build/
+android/.gradle/
+android/build/
+android/local.properties
+*.apk
+*.keystore

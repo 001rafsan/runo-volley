@@ -1,0 +1,151 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures:
+    //
+    // Collection: users
+    // Document ID: {uid} (Firebase Auth UID)
+    // Fields:
+    //   - uid: string (required, immutable, must equal document ID & request.auth.uid)
+    //   - user: string (required, immutable, lowercase alphanumeric + underscore, 3-20 chars, ^[a-z0-9_]{3,20}$)
+    //   - name: string (required, display name, 1-14 chars)
+    //   - char: string (required, one of 'monster', 'gecko', 'cat', 'shark', 'dragon', 'panda', 'bunny')
+    //   - createdAt: timestamp (required, immutable)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: usernames
+    // Document ID: {username} (lowercase alphanumeric + underscore, 3-20 chars, ^[a-z0-9_]{3,20}$)
+    // Fields:
+    //   - uid: string (required, immutable, must equal request.auth.uid)
+    //   - createdAt: timestamp (required, immutable)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the resource by path UID
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated user owns the existing document via its uid field
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    // Verify uid field matches the authenticated user on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid field is not modified on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate that all required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields are not modified on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate username format (lowercase alphanumeric + underscore, 3-20 chars)
+    function isValidUsername(username) {
+      return username is string &&
+        username.matches('^[a-z0-9_]{3,20}$');
+    }
+
+    // Validate allowed RUNO No Mercy character IDs
+    function isValidChar(ch) {
+      return ch is string &&
+        ch in ['monster', 'gecko', 'cat', 'shark', 'dragon', 'panda', 'bunny'];
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUserProfile(data, uid) {
+      return hasOnlyAllowedFields(['uid', 'user', 'name', 'char', 'createdAt', 'updatedAt']) &&
+        hasRequiredFields(['uid', 'user', 'name', 'char', 'createdAt', 'updatedAt']) &&
+        data.uid is string &&
+        data.uid == uid &&
+        data.uid == request.auth.uid &&
+        isValidUsername(data.user) &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 14 &&
+        isValidChar(data.char) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUsernameReservation(data, username) {
+      return isValidUsername(username) &&
+        hasOnlyAllowedFields(['uid', 'createdAt']) &&
+        hasRequiredFields(['uid', 'createdAt']) &&
+        data.uid is string &&
+        data.uid == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // User profile documents: strictly owner-only read/create/update, no client delete
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) &&
+        uidUnchanged() &&
+        isValidUserProfile(request.resource.data, uid);
+      allow update: if isOwner(uid) &&
+        isDocOwner() &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged(['uid', 'user', 'createdAt']) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'char', 'updatedAt']) &&
+        isValidUserProfile(request.resource.data, uid);
+      allow delete: if false;
+    }
+
+    // Username reservation documents: single-doc availability lookup, immutable once created
+    match /usernames/{username} {
+      allow get: if isAuthenticated() && isValidUsername(username);
+      allow list: if false;
+      allow create: if isAuthenticated() &&
+        uidUnchanged() &&
+        isValidUsernameReservation(request.resource.data, username);
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Default deny-all fallback for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

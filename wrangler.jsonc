@@ -1,0 +1,8 @@
+{
+  "name": "runo-volley",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-06-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/ws", "/admin", "/admin/*"], "not_found_handling": "single-page-application" },
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "RunoHub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RunoHub"] }]
+}

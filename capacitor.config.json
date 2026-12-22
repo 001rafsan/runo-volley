@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.rafsan.runovolley",
+  "appName": "RUNO Volleyball",
+  "webDir": "app-dist",
+  "android": { "backgroundColor": "#000000", "allowMixedContent": false },
+  "server": { "androidScheme": "https", "url": "https://001rafsan.github.io/runo-volley/", "errorPath": "offline.html" }
+}

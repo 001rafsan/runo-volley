@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#0a0506">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; worker-src 'self' blob:; media-src 'self' blob: mediastream:; connect-src 'self' ws: wss: https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self';">
+<title>RUNO Volleyball</title>
+<link rel="icon" type="image/png" href="%BASE_URL%icon-64.png">
+<link rel="apple-touch-icon" href="%BASE_URL%icon-192.png">
+<link rel="manifest" href="%BASE_URL%manifest.webmanifest">
+<style>html{background:#000}body>*{visibility:hidden}</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="stage">
+  <div id="brand"><img id="icon" src="%BASE_URL%mascots.webp" alt=""><i></i><canvas id="logo" width="660" height="440" role="img" aria-label="RUNO Volleyball"></canvas><div id="voice" role="group" aria-label="কথা বলা"></div></div>
+  <button id="back" aria-label="মেনুতে ফিরে যাও"><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></svg></button>
+  <button id="gear" aria-label="সেটিংস"><svg viewBox="0 0 100 100"><path id="cog" fill="#5f7f95" stroke="#2c4252" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="15" fill="#2a1013" stroke="#2c4252" stroke-width="4"/></svg></button>
+
+  <div id="seats"></div>
+
+  <div id="score" hidden></div>
+  <button type="button" id="roll" hidden><canvas width="120" height="120"></canvas><span>ছক্কা চালো</span></button>
+  <div id="acts" hidden></div>
+  <div id="tray" hidden></div>
+  <div id="info" hidden></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="burst" aria-hidden="true"></div>
+</div>
+
+<div id="chat-bar" class="up" aria-label="ইমোজি ও মেসেজ">
+  <button type="button" id="chat-toggle" aria-label="চ্যাট নাও" aria-expanded="false"><span>চ্যাট নাও</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  <div id="chat-row">
+    <div id="emo-tray" hidden></div>
+    <button type="button" id="chat-emo" aria-label="ইমোজি পাঠাও" aria-expanded="false">😊</button>
+    <form id="chat-form"><input id="chat-in" type="text" maxlength="48" placeholder="মেসেজ লেখো…" autocomplete="off"><button type="submit" id="chat-send" aria-label="পাঠাও"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button></form>
+  </div>
+</div>
+
+<div id="flash" aria-hidden="true"></div>
+<main id="intro" aria-label="RUNO ভলিবল মেনু">
+  <canvas id="portal-canvas" aria-hidden="true"></canvas>
+  <img id="floating-logo" src="%BASE_URL%icon-192.png" alt="RUNO">
+  <i id="gpu-warm" aria-hidden="true"><b>R</b></i>
+  <div id="preloader-count" aria-live="off"><span id="preloader-value">1</span><span class="percent">%</span></div>
+
+  <header class="top chrome">
+    <div class="wordmark" aria-label="RUNO Volleyball">runo<b>VOLLEY</b></div>
+    <div class="caps">
+      <div class="capsule solo"><button id="m-play" type="button" aria-label="খেলা শুরু"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg><kbd>Enter</kbd></button></div>
+      <nav class="capsule" aria-label="মেনু"><button type="button" class="active" id="m-home">টেবিল</button><button type="button" id="m-rules">নিয়ম</button><button type="button" id="m-set">সেটিংস</button></nav>
+      <div class="capsule tint"><button type="button" id="m-create"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>রুম তৈরি</button><i class="bar"></i><button type="button" id="m-join"><svg viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M4 12h11M11 8l4 4-4 4"/></svg>জয়েন রুম</button></div>
+      <div class="capsule tools"><button type="button" id="m-sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4.200 4.200 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16 10 4.5 4.5M20.5 10 16 14.5"/></svg><span>শব্দ</span></button><button type="button" id="m-full" aria-label="ফুল স্ক্রিন"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+    </div>
+    <button type="button" class="burger" id="m-menu" aria-label="মেনু খোলো"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+    <button type="button" class="who" id="m-who" aria-label="নাম ও ছবি"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/></svg></i><span id="m-name"></span></button>
+  </header>
+
+  <aside id="modes" class="chrome" aria-label="কত রাউন্ড"></aside>
+  <div id="rules-switch" class="chrome" role="radiogroup" aria-label="খেলার নিয়ম">
+    <span class="rs-label">নিয়ম</span>
+    <div class="rs-track"><i class="rs-thumb"></i>
+      <button type="button" role="radio" data-rules="classic"><b>ক্লাসিক</b><small>১১ পয়েন্ট, ২ সেট</small></button>
+      <button type="button" role="radio" data-rules="quick"><b>দ্রুত</b><small>৯ পয়েন্ট, ১ সেট</small></button>
+    </div>
+  </div>
+  <div class="room-bar chrome"><button type="button" id="b-create">রুম তৈরি</button><button type="button" id="b-join">জয়েন রুম</button></div>
+
+  <section class="portal-wrap chrome" aria-label="খেলায় ঢোকো">
+    <div class="portal-heading"><span>প্রতিপক্ষ:</span><span><span id="next-number"></span><strong id="next-name"></strong></span></div>
+    <button id="portal" type="button"></button>
+    <button id="play" class="cta" type="button">এখনই খেলো<i><svg viewBox="0 0 24 24"><path d="M12 2.5 14.200 9.800 21.5 12l-7.300 2.200L12 21.5l-2.200-7.300L2.5 12l7.300-2.200z"/></svg></i></button>
+  </section>
+
+  <section class="content chrome"><div><span class="chip" id="chip"></span><h1 id="title">VOLLEY</h1></div><dl id="mode-facts"></dl></section>
+  <div id="cursor" aria-hidden="true"><span class="orbit"></span><span class="dot"></span><span class="label">ঢুকে পড়ো</span></div>
+</main>
+
+
+<main id="login" data-mode="login" aria-label="লগ ইন">
+  <button id="lg-back" type="button" aria-label="মেনুতে ফিরে যাও"><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></svg><span>মেনু</span></button>
+  <div class="lg-card">
+    <img class="lg-logo" src="%BASE_URL%mascots.webp" alt="RUNO">
+    <h1 id="lg-title"></h1><p id="lg-sub"></p>
+    <form id="lg-form" novalidate>
+      <div id="lg-chars" role="radiogroup" aria-label="চরিত্র"></div>
+      <label class="f-name"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><input id="lg-name" maxlength="14" aria-label="নাম" autocomplete="nickname"></label>
+      <label class="f-user"><svg viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6zM15.8 8.5V13a2.6 2.6 0 0 0 5.2 0v-1a9 9 0 1 0-3.5 7.100"/></svg><input id="lg-user" maxlength="20" aria-label="ইউজারনেম" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label class="f-pass"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg><input id="lg-pass" type="password" maxlength="100" aria-label="পাসওয়ার্ড" placeholder="পাসওয়ার্ড"><span id="lg-dots" aria-hidden="true"></span><button id="lg-eye" type="button" aria-label="পাসওয়ার্ড দেখাও" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button></label>
+      <p id="lg-err" role="alert"></p>
+      <button id="lg-go" type="submit"><span></span><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+    </form>
+    <div class="lg-foot"><button id="lg-swap" type="button"></button><button id="lg-guest" type="button">গেস্ট হিসেবে খেলি</button><button id="lg-out" type="button" hidden>লগ আউট</button></div>
+    <p id="lg-tip" hidden>অন্য কোথাও ব্যবহার করো না এমন পাসওয়ার্ড দাও।</p>
+    <div id="lg-check" role="status"><div class="cards"><i>R</i><i>U</i><i>N</i><i>O</i><u></u></div><b id="lg-state"></b></div>
+  </div>
+</main>
+
+<dialog id="d-room"><header><button type="button" class="dback" id="room-back" aria-label="ফিরে যাও"><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></svg></button><h2 id="room-title"></h2><button id="room-mic" type="button" class="vb" hidden aria-label="মাইক"></button><button id="room-x" type="button" aria-label="বন্ধ করো">×</button></header><div id="room-body"></div></dialog>
+<dialog id="d-leave"><h2>রুম ছাড়বে?</h2><p>তোমার জায়গায় একটা বট খেলবে। এই খেলায় আর ফেরা যাবে না।</p><div class="acts"><button class="main" id="l-stay">খেলি</button><button id="l-go">রুম ছাড়ি</button></div></dialog>
+<div id="note" role="status"></div>
+
+<dialog id="d-end"><h2></h2><div id="rows"></div><p id="goal"></p><div class="acts"><button id="next" class="main"></button><button id="end-menu">মেনুতে ফিরি</button></div></dialog>
+<dialog id="d-rules"><header class="dh"><button type="button" class="dback" id="r-back" aria-label="ফিরে যাও"><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></svg></button><h2>ভলিবল: নিয়ম</h2></header><ul id="r-list">
+    <li class="r-tabs" role="tablist"><button type="button" data-r="classic">ক্লাসিক</button><button type="button" data-r="quick">দ্রুত</button></li>
+  </ul><button class="main" id="r-close">বুঝেছি</button></dialog>
+<dialog id="d-set">
+  <header class="dh"><button type="button" class="dback" id="s-back" aria-label="ফিরে যাও"><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></svg></button><h2>সেটিংস</h2><button id="s-close" class="main" type="button">ঠিক আছে</button></header>
+  <div class="set-grid">
+    <section>
+      <h3>খেলা</h3>
+      <div class="opts">
+        
+        <label class="local">গতি <select id="s-speed"><option value="0.7">ধীর</option><option value="1">স্বাভাবিক</option><option value="1.6">দ্রুত</option></select></label>
+        <label><input type="checkbox" id="s-sound"> শব্দ</label>
+        <label><input type="checkbox" id="s-cam"> আমার ওয়েবক্যাম</label>
+        <label class="slide">আওয়াজ <input type="range" id="s-vol" min="0" max="100" step="10" aria-label="আওয়াজ"><b id="s-vol-v"></b></label>
+      </div>
+      <h3>টেবিলের থিম</h3>
+      <div id="themes" role="radiogroup" aria-label="থিম">
+        <button type="button" data-theme="arena" role="radio"><i class="th-arena"></i><span>চার রঙের অ্যারেনা</span></button>
+        <button type="button" data-theme="classic" role="radio"><i class="th-classic"></i><span>ক্লাসিক লাল</span></button>
+        <button type="button" data-theme="space" role="radio"><i class="th-space"></i><span>স্পেস স্টেশন</span></button>
+      </div>
+    </section>
+    <section>
+      <h3>তোমার ছবি আর বটদের নাম</h3>
+      <div id="people"></div>
+    </section>
+  </div>
+  <div class="install" id="s-install-row" hidden><span><b>RUNO ভলিবল অ্যাপ</b><small id="s-install-hint">ফোন বা কম্পিউটারে অ্যাপের মতো বসিয়ে নাও, অফলাইনেও বটের সঙ্গে খেলা যাবে</small></span><button id="s-install" type="button">অ্যাপ ইনস্টল করো</button></div>
+  <div class="acts in-game"><button id="s-new" class="in-game local" type="button">নতুন খেলা</button><button id="s-rules" class="in-game" type="button">নিয়ম</button><button id="s-menu" class="in-game" type="button">মেনুতে ফিরি</button></div>
+</dialog>
+<dialog id="d-voice">
+  <header class="dh"><button type="button" class="dback" id="vd-x" aria-label="ফিরে যাও"><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></svg></button><h2>কথা বলা</h2><button id="vd-ok" class="main" type="button">ঠিক আছে</button></header>
+  <div class="opts"><label><input type="checkbox" id="vd-mic"> আমার মাইক</label><label><input type="checkbox" id="vd-spk"> স্পিকার</label>
+  <label class="slide wide">সবার আওয়াজ <input type="range" id="vd-vol" min="0" max="100" step="10"><b id="vd-vol-v"></b></label></div>
+  <h3>রুমের সবাই</h3><div id="vd-list"></div>
+</dialog>
+<dialog id="d-sheet" class="sheet"><header class="dh"><button type="button" class="dback" id="sh-x" aria-label="বন্ধ করো"><svg viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></svg></button><div class="wordmark">runo<b>VOLLEY</b></div></header><nav id="sheet-list"></nav></dialog>
+<main id="account" aria-label="প্রোফাইল" hidden></main>
+<input type="file" id="file" accept="image/*" hidden>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
