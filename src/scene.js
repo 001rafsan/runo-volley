@@ -104,7 +104,7 @@ const nextFrame = () => new Promise(r => requestAnimationFrame(r));
 
 export function createScene(el) {
   const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: !(matchMedia('(pointer: coarse)').matches && devicePixelRatio > 2), powerPreference: 'high-performance' });
-  setAniso(Math.min(4, renderer.capabilities.getMaxAnisotropy()));
+  setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy())); renderer.shadowMap.enabled = !(COARSE && navigator.deviceMemory < 4); renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#07060c');
   const camera = base.clone();
   const basic = o => new THREE.MeshBasicMaterial(o);
@@ -134,13 +134,14 @@ export function createScene(el) {
   // the game's own place: two ready pictures (public/home), the room behind and the table top
   if (META.home) THEMES.home = META.home;
   async function homePic(n) { const r = await fetch(`${import.meta.env.BASE_URL}home/${n}.webp`); if (!r.ok) throw Error(n); const q = COARSE ? 1280 : 0, b = await r.blob(), t = new THREE.Texture(await createImageBitmap(b, { imageOrientation: 'flipY', ...(q ? { resizeWidth: q, resizeQuality: 'high' } : {}) })); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = aniso; t.needsUpdate = true; renderer.initTexture(t); await nextFrame(); return t; }
+  const roomSize = () => L.tall ? (theme === 'home' ? 1.85 : 1.55) : Math.max(theme === 'home' ? 1.25 : 1, L.W / 2500);
   let painting = Promise.resolve(), paintId = 0; const strips = { done: 0, total: 0 };
   function paintBackdrops(t) { // room and table for theme t; swaps in only once fully on the GPU
     const id = ++paintId, S = tableSize;
     return painting = painting.then(async () => {
       if (id !== paintId) return;
       if (t === 'home') { const two = await Promise.all([homePic('room'), homePic('table')]).catch(() => null); if (id !== paintId) { two?.forEach(x => x.dispose()); return; }
-        if (two) { for (const [m, tx] of [[room, two[0]], [table, two[1]]]) { const old = m.material.map; m.material.map = tx; m.material.color.set('#fff'); m.material.needsUpdate = true; old?.dispose(); } room.scale.setScalar(1.25); return; } t = 'arena'; }
+        if (two) { for (const [m, tx] of [[room, two[0]], [table, two[1]]]) { const old = m.material.map; m.material.map = tx; m.material.color.set('#fff'); m.material.needsUpdate = true; old?.dispose(); } room.scale.setScalar(roomSize()); return; } t = 'arena'; }
       const [a, b] = await Promise.all([pixels('room', t, RW, RH), pixels('table', t, S, S)]);
       const ta = streamed(RW, RH), tb = streamed(S, S);
       if (!(await fill(ta, a, RW, RH)) || !(await fill(tb, b, S, S)) || id !== paintId) { ta.dispose(); tb.dispose(); return; } room.scale.setScalar(1);
@@ -160,7 +161,7 @@ export function createScene(el) {
 
   // Light sweeping round the table to whoever has the turn
   const ring = { head: { value: 1.2 }, dir: { value: 1 }, t: { value: 0 }, gc: { value: new THREE.Vector3(1, .7, .1) }, cc: { value: new THREE.Vector3(1, .95, .7) } };
-  { const m = add(new THREE.RingGeometry(4.2, 5.2, 200, 1), new THREE.ShaderMaterial({
+  let ringMesh; { const m = ringMesh = add(new THREE.RingGeometry(4.2, 5.2, 200, 1), new THREE.ShaderMaterial({
       uniforms: ring, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: 'varying vec2 p; void main(){ p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: `varying vec2 p; uniform float head,dir,t; uniform vec3 gc,cc;
@@ -279,7 +280,11 @@ export function createScene(el) {
     return -1;
   }
 
+  // a pool of light on the table; the far edges fall into shade
+  { const m = add(new THREE.CircleGeometry(15, 96), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 p; void main(){ p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 p; void main(){ float d=length((p-vec2(0.,9.6))*vec2(.78,1.)); gl_FragColor=vec4(.01,.008,.012,.62*smoothstep(2.6,8.6,d)); }' }), -9); m.rotation.x = -PI / 2; m.position.set(0, -.010, 9.86); }
   const board = createBoard({ scene, camera });
+  // pieces come and go: every new one throws and takes shadows
+  let checked = 0; const shades = () => { if (checked-- > 0 || !board.root) return; checked = 12; board.root.traverse(o => { if (!o.isMesh || o.userData.lit) return; o.userData.lit = 1; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m.isMeshLambertMaterial) return; o.receiveShadow = true; o.castShadow = !m.transparent && !(o.geometry.type === 'PlaneGeometry'); }); };
   const chars = createCharacters({ scene, at, camQ, F, aniso: Math.min(4, renderer.capabilities.getMaxAnisotropy()) });
 
   const N = 42, R = rng(8), eg = new THREE.BufferGeometry(), ep = new Float32Array(N * 3);
@@ -294,7 +299,7 @@ export function createScene(el) {
   function resize() {
     measure(); renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight; camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(L.H / 2 / F)); camera.updateProjectionMatrix();
-    room.scale.setScalar(L.tall ? 1.55 : Math.max(1, L.W / 2500)); arrange(seats);
+    room.scale.setScalar(roomSize()); arrange(seats);
   }
   function arrange(n) { // seats and draw pile for n players
     seats = n; seatAll(n); deckPos.copy(L.tall ? ground(L.cx - Math.min(L.W / 2 - 120, 430), Math.min(L.cy + 185, L.H - 860 - raise)) : n > 4 ? ground(L.cx - 372, L.cy + 170) : DECK); deck.position.copy(deckPos);
@@ -321,7 +326,7 @@ export function createScene(el) {
     const f = 1 - Math.exp(-dt * 7); spin += (spinTo - spin) * f; flip += (dir - flip) * f;
     for (const g of [arrows, arrowShadow]) { g.rotation.y = spin; g.scale.set((Math.abs(flip) < .02 ? .02 : flip) * .98, 1, .96); g.position.z = -.05; }
     const d = THREE.MathUtils.euclideanModulo(turnAngle - ring.head.value + PI, PI * 2) - PI;
-    ring.head.value += d * f * .7; ring.dir.value = dir; ring.t.value = T;
+    shades(); ringMesh.visible = !document.body.classList.contains('menu-on'); ring.head.value += d * f * .7; ring.dir.value = dir; ring.t.value = T;
     body.scale.z = lid.position.z = deckH; body.material.uniforms.layers.value = Math.max(3, deckH / .35 * 34);
     for (let i = 0; i < N; i++) { const s = seeds[i]; ep[i * 3] = s[0] + Math.sin(T * s[3] * 2 + i) * .4; ep[i * 3 + 1] = (s[1] + T * s[3]) % 4; ep[i * 3 + 2] = s[2]; }
     eg.attributes.position.needsUpdate = true;

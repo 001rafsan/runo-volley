@@ -1,5 +1,5 @@
-// The menu's own mood, one per game (META.vibe): full-screen picture, big title, one clear start button, a strip of
-// tables or worlds, a garage if the game has one, and the keys along the bottom. The parts are the menu's own parts
+// The menu, one look for every game (META.vibe names its colour and letters): full-screen picture, a title, one start
+// button, the tables or worlds as words under a thin line, a garage if the game has one. The parts are the menu's own parts
 // (same ids), only set out differently, so everything that worked before still works.
 import './vibe.css';
 import { motifs } from './motif.js';
@@ -13,8 +13,8 @@ export function createVibe(root, V, { show, onCar }) {
   // left: small line, title, sentence, start + level
   const main = mk('section', 'v-main chrome'), go = mk('div', 'v-go'), line = mk('p', 'v-line'), kick = mk('div', 'v-kick');
   const play = $('play'), sw = $('rules-switch'), content = root.querySelector('.content'), rooms = root.querySelector('.room-bar'), modes = $('modes'), facts = $('mode-facts');
-  play.innerHTML = `<b>${V.start || 'এখনই খেলো'}</b><kbd>Enter</kbd>`; sw.classList.remove('chrome'); rooms.classList.remove('chrome'); modes.classList.remove('chrome'); $('title').classList.add('v-title');
-  kick.append($('chip')); main.append(kick, $('title'), line, go); go.append(play, sw, rooms); content.remove(); root.append(main);
+  play.innerHTML = `<svg viewBox="0 0 24 24"><path d="M6 3.6v16.8a1 1 0 0 0 1.500.86l14-8.400a1 1 0 0 0 0-1.720l-14-8.400A1 1 0 0 0 6 3.600z"/></svg><b>${V.start || 'এখনই খেলো'}</b>`; sw.classList.remove('chrome'); rooms.classList.remove('chrome'); modes.classList.remove('chrome'); $('title').classList.add('v-title');
+  kick.append($('chip')); main.append(kick, $('title'), line, go); go.append(play, rooms, sw); content.remove(); root.append(main);
   // bottom: strip, garage, keys
   const foot = mk('section', 'v-foot chrome'), row = mk('div', 'v-row'), side = mk('div', 'v-side'), keys = mk('div', 'v-keys', (V.keys || [['Enter', 'শুরু'], ['← →', 'বদলাও']]).map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join(''));
   row.append(modes, side); foot.append(row, keys); side.append(facts); root.append(foot);
@@ -29,9 +29,9 @@ export function createVibe(root, V, { show, onCar }) {
     const pick = id => { if (id === car) return; car = id; store.set(key, id); paint(); info.classList.remove('new'); void info.offsetWidth; info.classList.add('new'); onCar?.(id); }; paint();
     G.step = d => pick(ids[(ids.indexOf(car) + d + ids.length) % ids.length]);
   }
-  const M = matchMedia('(prefers-reduced-motion:reduce)').matches ? null : motifs[V.motif]?.();
+  const M = show || matchMedia('(prefers-reduced-motion:reduce)').matches ? null : motifs[V.motif]?.();
   // a long title gets smaller letters rather than a cut edge
-  const T = $('title'), fit = () => { T.style.removeProperty('font-size'); const w = T.scrollWidth, room = innerWidth < innerHeight ? T.clientWidth : innerWidth * .66; if (w > room && room > 60) T.style.setProperty('font-size', Math.floor(parseFloat(getComputedStyle(T).fontSize) * room / w * .985 * 10) / 10 + 'px', 'important'); };
+  const T = $('title'), fit = () => { T.style.removeProperty('font-size'); const w = T.scrollWidth, room = innerWidth < innerHeight ? T.clientWidth : innerWidth * .56; if (w > room && room > 60) T.style.setProperty('font-size', Math.floor(parseFloat(getComputedStyle(T).fontSize) * room / w * .985 * 10) / 10 + 'px', 'important'); };
   addEventListener('resize', fit); document.fonts?.addEventListener?.('loadingdone', fit); document.fonts?.ready.then(fit);
   let skip = 0, was = -1;
   return {
@@ -39,12 +39,12 @@ export function createVibe(root, V, { show, onCar }) {
     render(w) {
       document.body.style.setProperty('--v-a', w.look.light[0]); document.body.style.setProperty('--v-b', w.look.light[1]); line.textContent = w.look.line || (show ? w.look.chip : '') || V.line || '';
       if (show) $('chip').textContent = w.news || `${w.look.en || w.label} · ${show.info(w.n).name}`; if (G) G.hidden = V.garage.only && !V.garage.only.includes(+w.n); side.classList.toggle('alone', !G || G.hidden); const s = $('title').textContent; $('title').style.setProperty('--n', Math.max(4, s.length)); $('title').dataset.t = s; fit();
-      for (const b of modes.children) { const t = mk('b'); t.textContent = b.firstChild.data; b.firstChild.replaceWith(t); } if (show) for (const b of modes.children) { const im = mk('img'); im.alt = ''; im.src = show.info(b.dataset.n).img; b.prepend(im); }
+      for (const b of modes.children) { const t = mk('b'); t.textContent = b.firstChild.data; b.firstChild.replaceWith(t); }
       requestAnimationFrame(() => { const a = modes.querySelector('.active'); if (a && modes.scrollWidth > modes.clientWidth + 4) modes.scrollTo({ left: a.offsetLeft - modes.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' }); });
     },
     draw(g, W, H, dt, s) {
       if (s.veil !== was) { shade.style.setProperty('--veil', (was = s.veil).toFixed(3)); } show?.move(s.x * .7, -s.y * .5, 1.05 + s.expansion * .12);
-      if (!M) return; skip += dt; if (skip < 24) return; const q = Math.min(60, skip) / 1000; skip = 0; g.clearRect(0, 0, W, H); if (s.expansion < 1) { g.globalAlpha = 1 - s.expansion; M(g, W, H, q, s); g.globalAlpha = 1; }
+      if (!M) return; skip += dt; if (skip < 24) return; const q = Math.min(60, skip) / 1000; skip = 0; g.clearRect(0, 0, W, H); if (s.expansion < 1) { g.globalAlpha = (1 - s.expansion) * .5; M(g, W, H, q, s); g.globalAlpha = 1; }
     },
     key(e) { if (G && !G.hidden && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { G.step(e.key === 'ArrowDown' ? 1 : -1); return true; } return false; },
     load(p) { root.style.setProperty('--p', p); },

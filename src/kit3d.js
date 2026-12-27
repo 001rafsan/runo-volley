@@ -4,21 +4,33 @@ import { dieFace, toTexture } from './cards.js';
 
 export { THREE };
 export const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), INK = '#17161a';
-export const ink = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
+// the dark outline of the comic look stays off: real light and shadow draw the edges now
+export const ink = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide, visible: false });
+// every lit piece is lacquered: it mirrors a soft lamp above, a cool window and the dark room below
+{ const F = THREE.ShaderLib.lambert; F.fragmentShader = F.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 v_=normalize(vViewPosition), n_=normalize(normal), r_=inverseTransformDirection(reflect(-v_,n_),viewMatrix); float f_=.045+.955*pow(1.-max(dot(n_,v_),0.),5.);
+  float lamp=smoothstep(.80,.985,dot(r_,normalize(vec3(-.42,.82,.40)))), win=smoothstep(.86,.96,dot(r_,normalize(vec3(.80,.42,-.42)))); vec3 e_=mix(vec3(.05,.045,.05),vec3(.34,.37,.43),smoothstep(-.2,.95,r_.y))+lamp*vec3(4.2,3.9,3.4)+win*vec3(1.1,1.3,1.7);
+  #ifdef USE_MAP
+    e_=mix(vec3(.05),vec3(.50,.53,.60),smoothstep(-.2,.95,r_.y))+smoothstep(.55,1.,dot(r_,normalize(vec3(-.42,.82,.40))))*vec3(1.6,1.5,1.35);
+  #endif
+  outgoingLight=outgoingLight*(1.-f_)+e_*f_; }
+#include <opaque_fragment>`); }
 export const canvas = (w, h = w) => { const k = Object.assign(document.createElement('canvas'), { width: w, height: h }); return [k, k.getContext('2d')]; };
 
 export function lights(scene) {
-  scene.add(new THREE.HemisphereLight('#ffffff', '#3d3550', 2.4));
-  const sun = new THREE.DirectionalLight('#ffffff', 2.2); sun.position.set(-3, 9, 7); scene.add(sun);
+  scene.add(new THREE.HemisphereLight('#f4f6ff', '#4a4048', 1.75));
+  const sun = new THREE.DirectionalLight('#fff3e2', 2.75); sun.position.set(-4.6, 9, 4.4); scene.add(sun);
+  sun.castShadow = true; const c = sun.shadow.camera; c.left = c.bottom = -6; c.right = c.top = 6; c.near = 2; c.far = 22; sun.shadow.mapSize.setScalar(matchMedia('(pointer: coarse)').matches ? 1024 : 2048); sun.shadow.radius = 5; sun.shadow.bias = -.0006; sun.shadow.normalBias = .012; sun.shadow.intensity = .72;
 }
 
+// the soft shade a board throws on the table: close and dark at its edge, wide and faint further out
+const softShade = (w, d) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { h: { value: new THREE.Vector2(w / 2, d / 2) } }, vertexShader: 'varying vec2 p; void main(){ p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 p; uniform vec2 h; void main(){ vec2 q=abs(p)-h; float d=length(max(q,0.))+min(max(q.x,q.y),0.); float a=.58*exp(-max(d,0.)*5.)+.30*smoothstep(1.35,0.,d); gl_FragColor=vec4(0.,0.,0.,a*smoothstep(1.45,1.1,d)); }' });
 // A board lying on the felt: w x d world units, painted by paint(g, W, H) on a canvas of px pixels across.
 export function slab(root, w, d, paint, { px = 1536, edge = '#2a1a12', y = .13, rim = .34 } = {}) {
   const H = Math.round(px * d / w), [k, g] = canvas(px, H); paint(g, px, H);
-  const tex = toTexture(k); tex.anisotropy = 4;
-  const top = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: tex })); top.rotation.x = -PI / 2; top.position.y = y + .003; root.add(top);
+  const tex = toTexture(k); tex.anisotropy = 8;
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ map: tex })); top.rotation.x = -PI / 2; top.position.y = y + .003; root.add(top);
   const base = new THREE.Mesh(new THREE.BoxGeometry(w + rim, y, d + rim), new THREE.MeshLambertMaterial({ color: edge })); base.position.y = y / 2; root.add(base);
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(w + 1.2, d + 1.2), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .35, depthWrite: false })); shadow.rotation.x = -PI / 2; shadow.position.set(.18, .005, .25); root.add(shadow);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(w + rim + 3, d + rim + 3), softShade(w + rim, d + rim)); shadow.rotation.x = -PI / 2; shadow.position.set(.14, .005, .10); root.add(shadow);
   // u, v in 0..1 across the painted board -> a point on its surface
   const at = (u, v, h = 0) => V((u - .5) * w, y + h, (v - .5) * d);
   const repaint = f => { f(g, px, H); tex.needsUpdate = true; };
