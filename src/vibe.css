@@ -54,6 +54,8 @@ body.vibe:not(.intro-ready) :is(.v-main, .v-foot) { opacity: 0; } .vibe .v-main,
 .vibe #preloader-count { left: var(--edge); bottom: 30px; transform: none; font-family: var(--ui); font-weight: 400; } .vibe #preloader-count span:first-child { font-size: 22px; letter-spacing: 0; } .vibe #preloader-count .percent { font-size: 14px; padding-bottom: 1px; } .vibe #preloader-count::before { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 2px; background: #fff; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); } .vibe #preloader-count.is-leaving { animation: v-count .5s var(--out) both; } @keyframes v-count { to { opacity: 0; } }
 
 @media (max-width: 1100px) { .v-garage { width: 320px; } .v-side.alone #mode-facts .fact:nth-child(2) { display: none; } }
+/* clip-sub: a long small line under a mode stays in its own column */
+.vibe .mode small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-height: 480px) and (orientation: landscape) { .v-line, .v-info dl, .vibe .mode small, .v-side.alone #mode-facts { display: none !important; } .vibe, .vibe:not(.v-film) { --foot: 42px; } .vibe #title { font-size: min(calc(40vw / var(--n, 6)), 22vh); } .vibe :is(.cta, .room-bar button) { height: 44px; font-size: 15px !important; } .v-car { height: 46px; } .v-garage { width: 270px; } }
 @media (max-width: 640px) {
   #intro .v-shade { background: linear-gradient(0deg, rgba(4, 5, 8, .88), rgba(4, 5, 8, .58) 30%, rgba(4, 5, 8, 0) 60%), linear-gradient(180deg, rgba(4, 5, 8, .5), rgba(4, 5, 8, 0) 16%) !important; } #show :is(img, video) { object-position: var(--v-focus) 50%; }
