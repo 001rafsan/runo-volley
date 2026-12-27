@@ -30,12 +30,15 @@ export function createVibe(root, V, { show, onCar }) {
     G.step = d => pick(ids[(ids.indexOf(car) + d + ids.length) % ids.length]);
   }
   const M = matchMedia('(prefers-reduced-motion:reduce)').matches ? null : motifs[V.motif]?.();
+  // a long title gets smaller letters rather than a cut edge
+  const T = $('title'), fit = () => { T.style.removeProperty('font-size'); const w = T.scrollWidth, room = innerWidth < innerHeight ? T.clientWidth : innerWidth * .66; if (w > room && room > 60) T.style.setProperty('font-size', Math.floor(parseFloat(getComputedStyle(T).fontSize) * room / w * .985 * 10) / 10 + 'px', 'important'); };
+  addEventListener('resize', fit); document.fonts?.addEventListener?.('loadingdone', fit); document.fonts?.ready.then(fit);
   let skip = 0, was = -1;
   return {
     // which: { n, look, label, sub, i, of }
     render(w) {
       document.body.style.setProperty('--v-a', w.look.light[0]); document.body.style.setProperty('--v-b', w.look.light[1]); line.textContent = w.look.line || (show ? w.look.chip : '') || V.line || '';
-      if (show) $('chip').textContent = w.news || `${w.look.en || w.label} · ${show.info(w.n).name}`; if (G) G.hidden = V.garage.only && !V.garage.only.includes(+w.n); side.classList.toggle('alone', !G || G.hidden); const s = $('title').textContent; $('title').style.setProperty('--n', Math.max(4, s.length)); $('title').dataset.t = s;
+      if (show) $('chip').textContent = w.news || `${w.look.en || w.label} · ${show.info(w.n).name}`; if (G) G.hidden = V.garage.only && !V.garage.only.includes(+w.n); side.classList.toggle('alone', !G || G.hidden); const s = $('title').textContent; $('title').style.setProperty('--n', Math.max(4, s.length)); $('title').dataset.t = s; fit();
       for (const b of modes.children) { const t = mk('b'); t.textContent = b.firstChild.data; b.firstChild.replaceWith(t); } if (show) for (const b of modes.children) { const im = mk('img'); im.alt = ''; im.src = show.info(b.dataset.n).img; b.prepend(im); }
       requestAnimationFrame(() => { const a = modes.querySelector('.active'); if (a && modes.scrollWidth > modes.clientWidth + 4) modes.scrollTo({ left: a.offsetLeft - modes.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' }); });
     },
