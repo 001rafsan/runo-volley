@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createCharacters, pictures } from './characters.js';
 import { cardMaterial, toTexture, rng, setAniso } from './cards.js';
 import { THEMES, paintPixels } from './paint.js';
+import META from './meta.js';
 import { createBoard } from './board.js';
 export { THEMES };
 
@@ -109,7 +110,7 @@ export function createScene(el) {
   const basic = o => new THREE.MeshBasicMaterial(o);
   const add = (geo, mat, order = 0) => { const m = new THREE.Mesh(geo, mat); m.renderOrder = order; scene.add(m); return m; };
 
-  let theme = 'arena'; const tableSize = Math.min(2048, renderer.capabilities.maxTextureSize);
+  let theme = META.home ? 'home' : 'arena'; const tableSize = Math.min(2048, renderer.capabilities.maxTextureSize);
   // an empty texture of the right size now, filled strip by strip when the worker's pixels arrive
   const aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   function streamed(w, h) {
@@ -130,14 +131,19 @@ export function createScene(el) {
     }
     renderer.state.bindTexture(gl.TEXTURE_2D, glt); gl.generateMipmap(gl.TEXTURE_2D); await nextFrame(); return true;
   }
+  // the game's own place: two ready pictures (public/home), the room behind and the table top
+  if (META.home) THEMES.home = META.home;
+  async function homePic(n) { const r = await fetch(`${import.meta.env.BASE_URL}home/${n}.webp`); if (!r.ok) throw Error(n); const q = COARSE ? 1280 : 0, b = await r.blob(), t = new THREE.Texture(await createImageBitmap(b, { imageOrientation: 'flipY', ...(q ? { resizeWidth: q, resizeQuality: 'high' } : {}) })); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = aniso; t.needsUpdate = true; renderer.initTexture(t); await nextFrame(); return t; }
   let painting = Promise.resolve(), paintId = 0; const strips = { done: 0, total: 0 };
   function paintBackdrops(t) { // room and table for theme t; swaps in only once fully on the GPU
     const id = ++paintId, S = tableSize;
     return painting = painting.then(async () => {
       if (id !== paintId) return;
+      if (t === 'home') { const two = await Promise.all([homePic('room'), homePic('table')]).catch(() => null); if (id !== paintId) { two?.forEach(x => x.dispose()); return; }
+        if (two) { for (const [m, tx] of [[room, two[0]], [table, two[1]]]) { const old = m.material.map; m.material.map = tx; m.material.color.set('#fff'); m.material.needsUpdate = true; old?.dispose(); } room.scale.setScalar(1.25); return; } t = 'arena'; }
       const [a, b] = await Promise.all([pixels('room', t, RW, RH), pixels('table', t, S, S)]);
       const ta = streamed(RW, RH), tb = streamed(S, S);
-      if (!(await fill(ta, a, RW, RH)) || !(await fill(tb, b, S, S)) || id !== paintId) { ta.dispose(); tb.dispose(); return; }
+      if (!(await fill(ta, a, RW, RH)) || !(await fill(tb, b, S, S)) || id !== paintId) { ta.dispose(); tb.dispose(); return; } room.scale.setScalar(1);
       for (const [m, tx] of [[room, ta], [table, tb]]) { const old = m.material.map; m.material.map = tx; m.material.color.set('#fff'); m.material.needsUpdate = true; old?.dispose(); }
     }).catch(e => console.warn('backdrop', e));
   }
@@ -148,7 +154,7 @@ export function createScene(el) {
     for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + 12) / E, 1 - (9.86 - p.getY(i) + 9) / E);
     var table = add(geo, basic({ color: '#141322', depthWrite: false }), -10);
     table.rotation.x = -PI / 2; table.position.set(0, -.012, 9.86); }
-  let backdrop = paintBackdrops('arena');
+  let backdrop = Promise.resolve(); setTimeout(() => { backdrop = paintBackdrops(theme); if (theme === 'home') tint(); }); const tint = () => { const T = THEMES[theme]; scene.background.set(T.bg); embers.material.color.set(T.ember); ring.gc.value.set(...T.glow); ring.cc.value.set(...T.core); };
   el.addEventListener('webglcontextlost', e => e.preventDefault()); // never reload the page for this
   el.addEventListener('webglcontextrestored', () => { for (const m of [room, table]) { m.material.map = null; m.material.color.set(m === room ? '#0c0b14' : '#141322'); m.material.needsUpdate = true; } backdrop = paintBackdrops(theme); });
 

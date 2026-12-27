@@ -15,3 +15,8 @@ npm run dev
 npm test
 npm run deploy
 ```
+
+## Pictures and lettering
+
+The room and the table top (`public/home`) are made from CC0 panoramas and surfaces of [Poly Haven](https://polyhaven.com).
+The title lettering (`public/fonts/title.woff2`) is under the SIL Open Font License, see `public/fonts/title-LICENSE.txt`.

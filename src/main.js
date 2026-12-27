@@ -31,12 +31,13 @@ installGuard();
 document.body.classList.add('booted', 'menu-on'); // logo and 0% are on screen while the table is painted
 
 const $ = id => document.getElementById(id), bn = x => String(x).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
-const KEY = 'runo-volley', cfg = { mode: GAME.mode, speed: 1, sound: true, theme: 'arena', rules: 'classic', name: 'তুমি', char: 'shark', bots: {}, pic: null };
+const KEY = 'runo-volley', cfg = { mode: GAME.mode, speed: 1, sound: true, theme: 'home', rules: 'classic', name: 'তুমি', char: 'shark', bots: {}, pic: null };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { /* first visit */ }
 if (!CAST[cfg.char]) cfg.char = 'shark'; if (!GAME.modes.includes(+cfg.mode)) cfg.mode = GAME.mode; if (!VARIANTS.includes(cfg.rules)) cfg.rules = VARIANTS[0];
 { const ul = document.getElementById('r-list'); ul.insertAdjacentHTML('beforeend', META.rules); }
 let rulesShown = null; // the rules page opens on the set being played, tabs flip between both
 function rulesText(r = rulesShown || cfg.rules) { rulesShown = r; const d = $('d-rules'); d.dataset.r = r; d.querySelectorAll('.r-tabs button').forEach(b => b.classList.toggle('on', b.dataset.r === r)); }
+if (cfg.look !== 2) { cfg.look = 2; cfg.theme = 'home'; } // the game got its own place
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { note('ব্রাউজারে জায়গা কম, সেটিংস সেভ হয়নি'); } };
 let noteT; const note = (t, ms = 3200) => { const e = $('note'); e.textContent = t; e.classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => e.classList.remove('on'), ms); };
 

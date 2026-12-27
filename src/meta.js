@@ -1,6 +1,9 @@
 // What the menu, the rules page and the cards of RUNO Volleyball say and look like
 const BIG = { S: 'SPIKE', T: 'TIP', L: 'LINE', B: 'BLOCK' }, SUB = { S: 'স্পাইক', T: 'টিপ', L: 'লাইন শট', B: 'ব্লক' };
 export default {
+  // the menu's mood (vibe.js) and the game's own place (public/home)
+  vibe: { name: 'volley', motif: 'sun', start: 'সার্ভ করো', line: 'গরম বালি, নোনা হাওয়া, উঁচু জাল', vars: { hot: '#ff6f4d', ink: '#ffffff', r: '24px', skew: '0deg', track: '-.01em', case: 'none' }, keys: [['Enter', 'শুরু'], ['← →', 'কতজন'], ['Esc', 'মেনু']] },
+  home: { bg: '#07070a', ember: '#fff0c4', glow: [1, 0.6, 0.35], core: [1, 0.95, 0.8] },
   key: 'volley', tag: 'VOLLEY', top: 'SPIKE · BLOCK', piece: 'পয়েন্ট',
   showcase: [['r', 'S'], ['b', 'B'], ['y', 'T'], ['g', 'L'], ['r', 'B'], ['b', 'S'], ['o', 'T'], ['g', 'B'], ['p', 'L'], ['x', 'back']],
   toss: [['r', 'S'], ['b', 'B'], ['y', 'T'], ['g', 'L'], ['o', 'S'], ['p', 'B'], ['r', 'T'], ['b', 'L']],
